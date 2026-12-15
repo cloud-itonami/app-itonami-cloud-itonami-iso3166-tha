@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-tha
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.thamarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-tha")
+  (:iri-base "https://itonami.cloud/ns/tha-market-entry-compliance#")
+
+  (class :tha-market-entry-compliance/StatutoryObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:tha-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :tha-market-entry-compliance/entityId)
+    (:required [:tha-market-entry-compliance/entityId :tha-market-entry-compliance/statuteCode :tha-market-entry-compliance/obligationText :tha-market-entry-compliance/sourceUrl :tha-market-entry-compliance/retrievedAt :tha-market-entry-compliance/isVerified])
+    (:invariant "sourceUrl is non-nil AND retrievedAt is non-nil AND isVerified is true")
+    (:meaning "Enforces that every statutory obligation must cite a source URL that was actually fetched and read, with a non-null retrievedAt timestamp."))
+
+  (class :tha-market-entry-compliance/CulturalCatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:tha-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :tha-market-entry-compliance/entityId)
+    (:required [:tha-market-entry-compliance/entityId :tha-market-entry-compliance/iso3166Code :tha-market-entry-compliance/category :tha-market-entry-compliance/nameTh :tha-market-entry-compliance/nameEn :tha-market-entry-compliance/summary :tha-market-entry-compliance/sourceUrl])
+    (:invariant "sourceUrl is non-nil AND retrievedAt is non-nil")
+    (:meaning "Guarantees that no cultural catalog entry exists without a spec-basis — every entry must cite a source URL confirmed by retrieval."))
+
+  (class :tha-market-entry-compliance/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:tha-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :tha-market-entry-compliance/entityId)
+    (:required [:tha-market-entry-compliance/entityId :tha-market-entry-compliance/phaseCode :tha-market-entry-compliance/phaseName :tha-market-entry-compliance/sequenceOrder :tha-market-entry-compliance/isMandatory :tha-market-entry-compliance/estimatedDurationDays])
+    (:invariant "All MarketEntryPhase records have unique sequenceOrder values AND no two phases share the same sequenceOrder")
+    (:meaning "Ensures that market-entry phases form a totally ordered sequence with no gaps or duplicates in sequenceOrder."))
+
+  (class :tha-market-entry-compliance/MarketEntryRegistry
+    (:extends [:kotoba/Resource])
+    (:implements [:tha-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :tha-market-entry-compliance/entityId)
+    (:required [:tha-market-entry-compliance/entityId :tha-market-entry-compliance/supplierName :tha-market-entry-compliance/registrationDate :tha-market-entry-compliance/currentPhase :tha-market-entry-compliance/complianceStatus :tha-market-entry-compliance/lastUpdated])
+    (:invariant "isActive is true IMPLIES reviewDate is non-nil")
+    (:meaning "Enforces that a governance directive must have a reviewDate set before its isActive flag can be set to true."))
+
+  (class :tha-market-entry-compliance/GovernanceDirective
+    (:extends [:kotoba/Resource])
+    (:implements [:tha-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :tha-market-entry-compliance/entityId)
+    (:required [:tha-market-entry-compliance/entityId :tha-market-entry-compliance/directiveType :tha-market-entry-compliance/rationale :tha-market-entry-compliance/issuedAt :tha-market-entry-compliance/isActive :tha-market-entry-compliance/reviewDate])
+    (:invariant "isImmutable is true IMPLIES no property changes are permitted after the seal")
+    (:meaning "Prevents modification of any audit ledger entry once it has been sealed, preserving the integrity of the compliance trail."))
+
+  (class :tha-market-entry-compliance/ComplianceAuditLedger
+    (:extends [:kotoba/Resource])
+    (:implements [:tha-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :tha-market-entry-compliance/entityId)
+    (:required [:tha-market-entry-compliance/entityId :tha-market-entry-compliance/eventType :tha-market-entry-compliance/eventTimestamp :tha-market-entry-compliance/actorId :tha-market-entry-compliance/payloadHash :tha-market-entry-compliance/isImmutable])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit record capturing a compliance event, decision, or state transition within the market-entry process."))
+
+  (relation :tha-market-entry-compliance/statutoryObligationAppliesToPhase
+    (:from :tha-market-entry-compliance/StatutoryObligation)
+    (:to :tha-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :tha-market-entry-compliance/entityId))
+
+  (relation :tha-market-entry-compliance/marketEntryPhaseTracksRegistry
+    (:from :tha-market-entry-compliance/MarketEntryPhase)
+    (:to :tha-market-entry-compliance/MarketEntryRegistry)
+    (:foreign-key :tha-market-entry-compliance/entityId))
+
+  (relation :tha-market-entry-compliance/governanceDirectiveOverseesRegistry
+    (:from :tha-market-entry-compliance/GovernanceDirective)
+    (:to :tha-market-entry-compliance/MarketEntryRegistry)
+    (:foreign-key :tha-market-entry-compliance/entityId))
+
+  (relation :tha-market-entry-compliance/complianceAuditLedgerRecordsPhase
+    (:from :tha-market-entry-compliance/ComplianceAuditLedger)
+    (:to :tha-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :tha-market-entry-compliance/entityId))
+
+  (relation :tha-market-entry-compliance/culturalCatalogEntryInformsPreference
+    (:from :tha-market-entry-compliance/CulturalCatalogEntry)
+    (:to :tha-market-entry-compliance/MarketEntryRegistry)
+    (:foreign-key :tha-market-entry-compliance/entityId))
+
+  (action :tha-market-entry-compliance/verify-statutory-obligation
+    (:target :tha-market-entry-compliance/StatutoryObligation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a statutory obligation as verified after confirming its content against the cited source URL."))
+
+  (action :tha-market-entry-compliance/advance-market-entry-phase
+    (:target :tha-market-entry-compliance/MarketEntryRegistry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions a registered entity to the next phase in the market-entry sequence, recording the transition in the audit ledger."))
+
+  (action :tha-market-entry-compliance/issue-governance-directive
+    (:target :tha-market-entry-compliance/GovernanceDirective)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new governance directive targeting a specific market-entry registry record for enforcement or escalation."))
+
+  (action :tha-market-entry-compliance/seal-audit-ledger-entry
+    (:target :tha-market-entry-compliance/ComplianceAuditLedger)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks an audit ledger entry as immutable, preventing further modification and computing its integrity hash."))
+
+  (action :tha-market-entry-compliance/register-cultural-catalog-entry
+    (:target :tha-market-entry-compliance/CulturalCatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Adds a new cultural catalog entry for Thailand, requiring a verified source URL and retrieved-at timestamp."))
+
+)
